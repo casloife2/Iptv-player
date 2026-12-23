@@ -4,6 +4,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CharsetDecoder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -19,12 +23,19 @@ import java.util.regex.Pattern;
 public final class Catalog {
     public interface Progress { void count(int n); }
 
-    private static final Pattern EPISODE = Pattern.compile("(?i)[\\s._\\-|\\[(]*\\bS\\s?(\\d{1,3})[\\s._\\-]*E(?:P)?\\s?(\\d{1,4})\\b[\\])]*|[\\s._\\-|\\[(]*\\bT\\s?(\\d{1,3})[\\s._\\-|]*EP?\\s?(\\d{1,4})\\b[\\])]*|\\s+(\\d{1,2})x(\\d{2,3})\\b");
-    /** sobre o nome da categoria já normalizado */
-    private static final Pattern GAMES = Pattern.compile(
-            "\\b(jogos?|partidas?|futebol|esportes?|eventos?)\\b.*\\b(do dia|de hoje|hoje|ao vivo|agora|live|da rodada|amanha|de amanha)\\b"
-            + "|\\b(do dia|de hoje|hoje|ao vivo|agora|live)\\b.*\\b(jogos?|partidas?|futebol)\\b|\\bjogos? (dia|vivo)\\b|\\beventos? esportivos?\\b");
-    private static final Pattern SPORT = Pattern.compile("esporte|sport|futebol");
+    private static final String SEP = "[\\s._\\-–|\\[(:,]*";
+    /** pares temporada/episódio; o último grupo é só o episódio */
+    private static final Pattern EPISODE = Pattern.compile("(?i)" + SEP + "\\bS\\s?(\\d{1,3})[\\s._\\-]*E(?:P)?\\s?(\\d{1,4})\\b[\\])]*|"
+            + SEP + "\\bT\\s?(\\d{1,3})[\\s._\\-|]*EP?\\.?\\s?(\\d{1,4})\\b[\\])]*|\\s+(\\d{1,2})x(\\d{2,3})\\b|"
+            + SEP + "\\b(?:temporada|season|temp\\.?)\\s*(\\d{1,3})[\\s._\\-–|,:]*(?:epis[oó]dio|episode|ep\\.?|cap[ií]tulo)\\s*(\\d{1,4})\\b|"
+            + SEP + "\\b(?:epis[oó]dio|episode|ep\\.?|cap[ií]tulo|cap\\.)\\s*(\\d{1,4})\\b");
+    /** sobre Txt.tag(categoria) */
+    private static final String LEAGUE = "futebol|esportes?|nba|nfl|ufc|brasileirao|libertadores|champions|premiere|copa";
+    private static final String WHEN = "do dia|de hoje|hoje|ao vivo|agora|live|da rodada|amanha";
+    private static final Pattern GAMES = Pattern.compile("\\b(jogos?|partidas?)\\b|\\b(" + LEAGUE + "|eventos?)\\b.*\\b(" + WHEN + ")\\b"
+            + "|\\b(" + WHEN + ")\\b.*\\b(" + LEAGUE + ")\\b|\\beventos? esportivos?\\b");
+    private static final Pattern NOT_GAMES = Pattern.compile("\\b(shows?|musicas?|musicais|clipes?|mortais|vorazes|video ?games?|games?|gamers?|filmes?|series?)\\b");
+    private static final Pattern SPORT = Pattern.compile("\\besport|\\bsport|\\b(futebol|premiere|espn|nba|nfl|ufc|combate|brasileirao|libertadores|champions|copa)\\b");
 
     public final List<Item> items = new ArrayList<>();
     public final List<Series> series = new ArrayList<>();
@@ -39,18 +50,19 @@ public final class Catalog {
 
     public static Catalog parse(InputStream in, Progress progress) throws IOException {
         Catalog c = new Catalog();
-        BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"), 1 << 16);
+        BufferedReader r = new BufferedReader(new InputStreamReader(in, "ISO-8859-1"), 1 << 16);
         HashMap<String, String> pool = new HashMap<>();
         HashMap<String, Integer> groupIds = new HashMap<>();
         HashMap<String, Integer> seriesIds = new HashMap<>();
         List<IntList> seriesEps = new ArrayList<>();
         String line, info = null, extGroup = null, ua = null;
+        CharsetDecoder utf8 = Charset.forName("UTF-8").newDecoder();
         while ((line = r.readLine()) != null) {
-            line = line.trim();
+            line = decode(line, utf8).trim();
             if (line.length() == 0) continue;
             if (line.charAt(0) == '\uFEFF') line = line.substring(1);
             if (line.startsWith("#")) {
-                if (line.regionMatches(true, 0, "#EXTINF", 0, 7)) { info = line; extGroup = null; ua = null; }
+                if (line.regionMatches(true, 0, "#EXTINF", 0, 7)) { info = line; ua = null; }
                 else if (line.regionMatches(true, 0, "#EXTGRP:", 0, 8)) extGroup = line.substring(8).trim();
                 else if (line.regionMatches(true, 0, "#EXTVLCOPT:http-user-agent=", 0, 27)) ua = line.substring(27).trim();
                 continue;
@@ -58,10 +70,21 @@ public final class Catalog {
             if (info == null) continue;
             if (line.indexOf("://") > 0) c.add(info, extGroup, ua, line, pool, groupIds, seriesIds, seriesEps);
             info = null;
+            extGroup = null;
             if (progress != null && c.items.size() % 500 == 0) progress.count(c.items.size());
         }
         c.organize(seriesEps);
         return c;
+    }
+
+    /** a lista é lida byte a byte; aqui cada linha vira UTF-8, ou fica em Latin-1 se não for UTF-8 válido. */
+    private static String decode(String raw, CharsetDecoder utf8) {
+        for (int i = 0; i < raw.length(); i++) if (raw.charAt(i) > 127) {
+            byte[] b = new byte[raw.length()];
+            for (int k = 0; k < b.length; k++) b[k] = (byte) raw.charAt(k);
+            try { return utf8.decode(ByteBuffer.wrap(b)).toString(); } catch (CharacterCodingException e) { return raw; }
+        }
+        return raw;
     }
 
     private void add(String info, String extGroup, String ua, String url, HashMap<String, String> pool,
@@ -109,7 +132,7 @@ public final class Catalog {
         int end = low.indexOf('?');
         String path = end < 0 ? low : low.substring(0, end);
         boolean file = path.endsWith(".mp4") || path.endsWith(".mkv") || path.endsWith(".avi") || path.endsWith(".mov")
-                || path.endsWith(".wmv") || path.endsWith(".m4v") || path.endsWith(".mpg") || path.endsWith(".webm");
+                || path.endsWith(".wmv") || path.endsWith(".rmvb") || path.endsWith(".divx") || path.endsWith(".mpeg") || path.endsWith(".m4v") || path.endsWith(".mpg") || path.endsWith(".webm");
         boolean isSeries = path.contains("/series/");
         boolean isMovie = path.contains("/movie/");
         it.type = Item.LIVE;
@@ -120,9 +143,10 @@ public final class Catalog {
                 it.type = Item.EPISODE;
                 String title = name;
                 if (ep) {
-                    int g = m.group(1) != null ? 1 : m.group(3) != null ? 3 : 5;
-                    it.season = Integer.parseInt(m.group(g));
-                    it.ep = Integer.parseInt(m.group(g + 1));
+                    int g = 1;
+                    while (g < 9 && m.group(g) == null) g += 2;
+                    it.season = g == 9 ? 1 : Integer.parseInt(m.group(g));
+                    it.ep = Integer.parseInt(m.group(g == 9 ? 9 : g + 1));
                     title = name.substring(0, m.start()).trim();
                     if (title.length() == 0) title = group;
                 } else { it.season = 1; }
@@ -212,7 +236,10 @@ public final class Catalog {
     private Map<Integer, IntList> pickSports(Map<Integer, IntList> live, Pattern p) {
         Map<Integer, IntList> out = new LinkedHashMap<>();
         for (Map.Entry<Integer, IntList> e : live.entrySet())
-            if (p.matcher(Txt.norm(groups.get(e.getKey()))).find()) out.put(e.getKey(), e.getValue());
+        {
+            String t = Txt.tag(groups.get(e.getKey()));
+            if (p.matcher(t).find() && !NOT_GAMES.matcher(t).find()) out.put(e.getKey(), e.getValue());
+        }
         return out;
     }
 
@@ -262,13 +289,13 @@ public final class Catalog {
             return l.done();
         }
         if (cat.startsWith("g")) {
-            try {
-                int[] g = cats.get(type).get(Integer.parseInt(cat.substring(1)));
-                if (g != null) return g;
-            } catch (NumberFormatException ignored) { /* id desconhecido */ }
+            for (Map.Entry<Integer, int[]> e : cats.get(type).entrySet()) if (groupId(e.getKey()).equals(cat)) return e.getValue();
         }
         return new int[0];
     }
+
+    /** pelo nome, para continuar valendo quando a lista é atualizada. */
+    private String groupId(int g) { return "g" + Long.toHexString(Txt.hash(groups.get(g), 0xcbf29ce484222325L)); }
 
     public String categoriesJson(String type, UserData u) {
         StringBuilder b = new StringBuilder("[");
@@ -277,7 +304,7 @@ public final class Catalog {
             cat(b, "recent", type.equals("live") || type.equals("sports") ? "Vistos por último" : "Continuar assistindo", ids(type, "recent", u).length);
             cat(b, "all", "Tudo", count(type));
             for (Map.Entry<Integer, int[]> e : cats.get(type).entrySet())
-                cat(b, "g" + e.getKey(), groups.get(e.getKey()), e.getValue().length);
+                cat(b, groupId(e.getKey()), groups.get(e.getKey()), e.getValue().length);
         }
         return b.append(']').toString();
     }

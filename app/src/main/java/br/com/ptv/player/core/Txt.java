@@ -23,6 +23,18 @@ public final class Txt {
         return s.toLowerCase(Locale.ROOT).trim();
     }
 
+    /** só letras e números separados por um espaço; desfaz letras "estilizadas". Para comparar categorias. */
+    public static String tag(String s) {
+        s = norm(Normalizer.normalize(s, Normalizer.Form.NFKD));
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isLetterOrDigit(c)) b.append(c);
+            else if (b.length() > 0 && b.charAt(b.length() - 1) != ' ') b.append(' ');
+        }
+        return b.toString().trim();
+    }
+
     public static long hash(String s, long h) {
         for (int i = 0; i < s.length(); i++) { h ^= s.charAt(i); h *= 0x100000001b3L; }
         return h;

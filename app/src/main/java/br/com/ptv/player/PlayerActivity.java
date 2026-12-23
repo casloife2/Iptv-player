@@ -56,7 +56,8 @@ public class PlayerActivity extends Activity {
     private String group = "";
     private ExoPlayer player;
     private DefaultHttpDataSource.Factory http;
-    private boolean tryHls;
+    private boolean tryHls, played;
+    private int steady;
     private int retries, fit;
     private long startAt;
 
@@ -77,6 +78,8 @@ public class PlayerActivity extends Activity {
         @Override public void run() {
             updateTime();
             if (++n % 15 == 0) savePosition();
+            if (n % 60 == 0 && !live) app.saveUser(); // TV Box costuma ser desligada na tomada
+            if (player != null && player.isPlaying() && ++steady == 10) retries = 0;
             h.postDelayed(this, 1000);
         }
     };
@@ -182,7 +185,7 @@ public class PlayerActivity extends Activity {
                 .build();
         player.addListener(new Player.Listener() {
             @Override public void onPlaybackStateChanged(int s) {
-                if (s == Player.STATE_READY) { retries = 0; error.setVisibility(View.GONE); }
+                if (s == Player.STATE_READY) { played = true; error.setVisibility(View.GONE); }
                 if (s == Player.STATE_ENDED) ended();
             }
             @Override public void onPlayWhenReadyChanged(boolean play, int why) { pause.setText(play ? R.string.pausar : R.string.continuar); }
@@ -209,9 +212,12 @@ public class PlayerActivity extends Activity {
     private void open() {
         Item it = item();
         tryHls = false;
+        played = false;
+        steady = 0;
         retries = 0;
         startAt = 0;
         app.user.seen(it.key);
+        app.saveUser();
         if (it.type == Item.EPISODE) app.user.seen(cat.series.get(it.series).key);
         if (!live) {
             double f = app.user.fraction(it.key);
@@ -247,17 +253,19 @@ public class PlayerActivity extends Activity {
 
     private void failed(PlaybackException e) {
         int c = e.errorCode;
+        steady = 0;
         if (c == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) { player.seekToDefaultPosition(); player.prepare(); return; }
         if (!live && player.getCurrentPosition() > 0) startAt = player.getCurrentPosition();
         // endereço sem extensão pode ser HLS
-        if (!tryHls && (c == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED || c == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED)) {
+        if (!tryHls && !played && (c == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED || c == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED)) {
             tryHls = true;
             start();
             return;
         }
         boolean refused = c == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS || c == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND;
         boolean network = c >= 2000 && c < 3000 && !refused;
-        if (network && retries < MAX_RETRY) { retries++; h.removeCallbacks(retry); h.postDelayed(retry, 1500L * retries); return; }
+        // trocando de canal, o servidor pode ainda contar a conexão anterior
+        if ((network || played || (refused && live && retries < 2)) && retries < MAX_RETRY) { retries++; h.removeCallbacks(retry); h.postDelayed(retry, 1500L * retries); return; }
         errorText.setText(refused ? "O servidor não liberou este conteúdo. Pode estar fora do ar ou com limite de telas."
                 : network ? "Sem resposta do servidor. Confira a internet e tente de novo."
                 : c >= 4000 && c < 5000 ? "Este aparelho não consegue reproduzir o formato deste vídeo."

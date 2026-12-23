@@ -56,8 +56,12 @@ public class Bridge {
         return on;
     }
     @JavascriptInterface public void play(String type, int id, String cat) {
-        act.runOnUiThread(() -> act.startActivity(new Intent(act, PlayerActivity.class)
-                .putExtra("type", type).putExtra("id", id).putExtra("cat", cat == null ? "" : cat)));
+        act.runOnUiThread(() -> {
+            if (act.playing) return;
+            act.playing = true;
+            act.startActivity(new Intent(act, PlayerActivity.class)
+                    .putExtra("type", type).putExtra("id", id).putExtra("cat", cat == null ? "" : cat));
+        });
     }
     @JavascriptInterface public void showKeyboard() { act.runOnUiThread(act::showKeyboard); }
     @JavascriptInterface public void exit() { act.runOnUiThread(act::finish); }

@@ -27,7 +27,7 @@ import br.com.ptv.player.core.UserData;
 /** Guarda a lista em uso e cuida de baixar, salvar e reler. */
 public class App extends Application {
     static final String AGENT = "PTVPlayer/1.0 (Android)";
-    private static final long DAY = 24 * 3600 * 1000L;
+    private static final long STALE = 6 * 3600 * 1000L, RETRY = 30 * 60 * 1000L;
 
     interface Listener { void event(String name, String json); }
 
@@ -62,12 +62,30 @@ public class App extends Application {
                 catalog = c;
                 loading = false;
                 emit("ready", stateJson());
-                if (System.currentTimeMillis() - prefs.getLong("at", 0) > DAY) main.post(() -> { if (t == turn) reload(true); });
+                main.post(this::refreshIfOld);
             } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 if (t != turn) return;
                 main.post(() -> { if (t == turn) reload(false); });
             }
         });
+    }
+
+    /** os jogos mudam todo dia: baixa de novo se virou o dia ou passaram 6 h. Chamado ao abrir e ao voltar para o app. */
+    void refreshIfOld() {
+        if (catalog == null || loading) return;
+        long now = System.currentTimeMillis(), at = prefs.getLong("at", 0);
+        java.util.Calendar a = java.util.Calendar.getInstance(), b = java.util.Calendar.getInstance();
+        a.setTimeInMillis(at);
+        boolean otherDay = a.get(java.util.Calendar.DAY_OF_YEAR) != b.get(java.util.Calendar.DAY_OF_YEAR);
+        if ((!otherDay && Math.abs(now - at) < STALE) || (lastAuto > 0 && android.os.SystemClock.elapsedRealtime() - lastAuto < RETRY)) return;
+        lastAuto = android.os.SystemClock.elapsedRealtime();
+        reload(true);
+    }
+    private long lastAuto;
+    private volatile HttpURLConnection connection;
+    private void cancelDownload() {
+        final HttpURLConnection c = connection;
+        if (c != null) disk.execute(c::disconnect);
     }
 
     void load(String name, String url) { download(name, url, false); }
@@ -80,6 +98,7 @@ public class App extends Application {
 
     private void download(String name, String url, boolean quiet) {
         final int t = ++turn;
+        cancelDownload();
         if (!quiet) loading = true;
         work.execute(() -> {
             if (t != turn) return;
@@ -121,7 +140,9 @@ public class App extends Application {
         for (int hop = 0; hop < 6; hop++) {
             if (!url.getProtocol().equals("http") && !url.getProtocol().equals("https")) throw new IOException("protocolo");
             HttpURLConnection c = (HttpURLConnection) url.openConnection();
+            connection = c;
             try {
+                if (t != turn) throw new IOException("cancelado");
                 c.setInstanceFollowRedirects(false); // o Android não segue http -> https sozinho
                 c.setConnectTimeout(20000);
                 c.setReadTimeout(90000);
@@ -136,7 +157,7 @@ public class App extends Application {
                      InputStream in = new Tee(new BufferedInputStream(c.getInputStream(), 1 << 16), o)) {
                     return Catalog.parse(in, n -> { if (!quiet) progress(t, n); });
                 }
-            } finally { c.disconnect(); }
+            } finally { connection = null; c.disconnect(); }
         }
         throw new IOException("redirecionamentos demais");
     }
@@ -151,6 +172,7 @@ public class App extends Application {
 
     void remove() {
         turn++;
+        cancelDownload();
         catalog = null;
         loading = false;
         prefs.edit().remove("url").remove("name").remove("at").apply();

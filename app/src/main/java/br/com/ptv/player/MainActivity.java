@@ -51,13 +51,16 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         useCutout(this);
         try { open(); }
-        catch (RuntimeException e) { // aparelho sem Android System WebView
+        catch (RuntimeException e) { needWebView(); } // aparelho sem Android System WebView
+    }
+
+    private void needWebView() {
+            if (web != null) { web.destroy(); web = null; }
             TextView t = new TextView(this);
-            t.setText("Este aparelho está sem o \"Android System WebView\". Instale ou atualize esse componente e abra o PTV Player de novo.");
+            t.setText("O PTV Player precisa do \"Android System WebView\" atualizado. Instale ou atualize esse componente e abra o PTV Player de novo.");
             t.setTextSize(20);
             t.setPadding(64, 64, 64, 64);
             setContentView(t);
-        }
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -76,7 +79,10 @@ public class MainActivity extends Activity {
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView v, String url) { ready = true; }
+            @Override public void onPageFinished(WebView v, String url) {
+                // WebView antigo demais não entende a interface: avisa em vez de ficar com a tela vazia
+                v.evaluateJavascript("!!window.ptvKey", r -> { if (v != web) return; if ("true".equals(r)) ready = true; else needWebView(); });
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
@@ -99,8 +105,10 @@ public class MainActivity extends Activity {
 
     void showKeyboard() {
         if (web == null) return;
-        web.requestFocus();
-        ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(web, InputMethodManager.SHOW_IMPLICIT);
+        // nada de requestFocus() aqui: no WebView isso devolve o foco ao primeiro botão da página
+        web.postDelayed(() -> {
+            if (web != null) ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(web, 0);
+        }, 120);
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
@@ -138,7 +146,11 @@ public class MainActivity extends Activity {
         if (web != null) web.onResume();
         if (paused) js("window.ptvEvent&&ptvEvent('resume',{})");
         paused = false;
+        playing = false;
+        ((App) getApplication()).refreshIfOld();
     }
+    /** evita abrir dois players com OK duplo. */
+    boolean playing;
     @Override protected void onDestroy() {
         if (isFinishing()) ((App) getApplication()).listener = null;
         if (web != null) { web.destroy(); web = null; }

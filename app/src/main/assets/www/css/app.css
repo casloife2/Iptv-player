@@ -86,7 +86,7 @@ body:not(.toque) .aba.on::after { background: var(--on-focus) !important; }
 .logo-cx img, .capa img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity var(--dur) var(--ease); }
 .logo-cx img { object-fit: contain; }
 .com-img img { opacity: 1; }
-.com-img b { visibility: hidden; }
+.com-img b, .com-img .capa-titulo { visibility: hidden; }
 .linha-nome { flex: 1; min-width: 0; font-size: 1.0625rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .linha .ico-estrela { margin-left: 0.5rem; }
 .linha-tipo { flex: none; margin-left: 0.75rem; font-size: 0.875rem; color: var(--text-dim); }
@@ -132,7 +132,7 @@ body:not(.toque) .jogo.on .circulo { background: var(--focus); border-color: var
 .jogo-pe { position: absolute; left: 0; right: 0; bottom: 0; height: 2.125rem; padding: 0 1rem; display: flex; align-items: center; justify-content: center; }
 .jogo-info { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.9375rem; color: var(--text-dim); }
 .jogo-pe .logo-cx { width: 2.25rem; height: 1.375rem; margin-right: 0.625rem; background: none; }
-.jogo-pe.sem-logo .logo-cx { display: none; }
+.jogo-pe .logo-cx:not(.com-img) { display: none; }
 .jogo .ico-estrela { display: none; margin-left: 0.625rem; color: var(--accent) !important; }
 .jogo.fav .ico-estrela { display: block; }
 .jogo-solto { display: none; }

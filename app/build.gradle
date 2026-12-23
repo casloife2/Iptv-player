@@ -13,6 +13,8 @@ android {
         versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
     }
     signingConfigs {
+        // chave fixa só de teste: permite atualizar por cima; não é secreta
+        debug { storeFile rootProject.file('testes/debug.keystore') }
         if (loja) {
             definitiva {
                 storeFile file(loja)
