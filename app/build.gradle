@@ -1,0 +1,44 @@
+plugins { id 'com.android.application' }
+
+def loja = System.getenv('PTV_KEYSTORE')
+
+android {
+    namespace 'br.com.ptv.player'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'br.com.ptv.player'
+        minSdk 21
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (loja) {
+            definitiva {
+                storeFile file(loja)
+                storePassword System.getenv('PTV_SENHA')
+                keyAlias System.getenv('PTV_ALIAS')
+                keyPassword System.getenv('PTV_SENHA')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig loja ? signingConfigs.definitiva : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-dash:1.4.1'
+    implementation 'androidx.media3:media3-ui:1.4.1'
+}

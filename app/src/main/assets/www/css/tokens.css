@@ -1,0 +1,30 @@
+/* PTV Player: identidade visual.
+   Regra da marca: amarelo (--focus) só aparece onde o controle remoto está. Fora do logo, nada mais usa essa cor. */
+:root {
+  --bg: #0B1E1D;            /* verde-garrafa, sala apagada */
+  --surface: #14302E;       /* cartões, barras */
+  --surface-2: #1F423E;     /* cartão elevado, campo, item ativo */
+  --line: #35605A;          /* divisória (decorativa) */
+  --text: #F3F1E4;
+  --text-dim: #A9C4BB;
+  --accent: #6FD3B0;        /* botão principal, progresso, aba atual */
+  --on-accent: #07211C;
+  --live: #FF8674;          /* selo AO VIVO */
+  --on-live: #2B0703;       /* texto sobre --live */
+  --focus: #FFC53D;         /* onde o controle está */
+  --on-focus: #241700;      /* texto quando o item focado é preenchido com --focus */
+  --scrim: rgba(5, 15, 14, 0.84);   /* fundo atrás de diálogos */
+  --placeholder: #1A3A37;   /* capa/logo ausente */
+
+  /* Anel de foco: vão escuro + anel grosso; o vão mantém o anel visível até sobre --accent e capas claras */
+  --focus-ring: 0 0 0 0.1875rem #0B1E1D, 0 0 0 0.4375rem #FFC53D;
+
+  --font-ui: Roboto, "Noto Sans", "Droid Sans", sans-serif;
+  --font-display: "sans-serif-condensed", "Roboto Condensed", Roboto, "Noto Sans", sans-serif;
+  --weight-display: 700;
+
+  --radius: 0.375rem;
+  --radius-lg: 0.75rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 140ms;
+}

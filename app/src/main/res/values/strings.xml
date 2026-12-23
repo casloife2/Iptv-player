@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">PTV Player</string>
+    <string name="voltar">Voltar</string>
+    <string name="anterior">Anterior</string>
+    <string name="proximo">Próximo</string>
+    <string name="pausar">Pausar</string>
+    <string name="continuar">Continuar</string>
+    <string name="lista">Lista</string>
+    <string name="audio">Áudio</string>
+    <string name="legenda">Legenda</string>
+    <string name="tela">Tela</string>
+    <string name="ao_vivo">AO VIVO</string>
+    <string name="tentar">Tentar de novo</string>
+</resources>
