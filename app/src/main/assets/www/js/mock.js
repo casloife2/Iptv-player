@@ -1,6 +1,6 @@
 /* Só no navegador: imita a ponte nativa com dados inventados. No app, window.PTV já existe e nada aqui roda.
    ?vazio  começa sem lista        ?semjogos  sem Jogos do Dia (sportsFallback)
-   ?semesportes  nenhuma categoria de esporte        ?tv  isTv = true
+   ?semesportes  nenhuma categoria de esporte        ?abrindo  lista salva abrindo, sem evento ready        ?tv  isTv = true
    Teclado: setas, Enter (segurar = OK longo), Esc ou Backspace = Voltar, M = menu, F = favoritar.
    Na entrada, um link contendo "erro" simula falha. */
 (function () {
@@ -83,9 +83,11 @@
   recentes.live = db.live.slice(20, 24);
   db.series[3].seasons[1].episodes[4].progress = 0.4; db.series[3].progress = 0.4; recentes.series.push(db.series[3]);
 
-  var st = { hasList: !tem('vazio'), loading: false, listName: 'Lista de demonstração', updatedAt: Date.now() - 5400000 };
+  var abrindo = tem('abrindo');
+  if (abrindo) setTimeout(function () { abrindo = st.loading = false; }, 1500);
+  var st = { hasList: !tem('vazio'), loading: abrindo, listName: 'Lista de demonstração', updatedAt: Date.now() - 5400000 };
   function estado() {
-    var z = !st.hasList;
+    var z = !st.hasList || abrindo;
     return { hasList: st.hasList, loading: st.loading, listName: st.hasList ? st.listName : '', counts: { live: z ? 0 : db.live.length, movie: z ? 0 : db.movie.length, series: z ? 0 : db.series.length, sports: z ? 0 : db.sports.length }, updatedAt: st.updatedAt, isTv: tem('tv'), version: '1.0 (demonstração)', sportsFallback: semJogos };
   }
   function filtra(t, c) {

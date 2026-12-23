@@ -6,7 +6,7 @@
 
   A.topo = function () { return pilha[pilha.length - 1] || base; };
   A.empilha = function (v) {
-    if (v.falta) { A.dialogo('Sem episódios', 'A lista não trouxe os episódios desta série.', [{ nome: 'Fechar' }]); return; }
+    if (v.semEpisodios) { A.dialogo('Sem episódios', 'A lista não trouxe os episódios desta série.', [{ nome: 'Fechar' }]); return; }
     A.topo().dorme();
     pilha.push(v);
     raiz.appendChild(v.el);
@@ -28,10 +28,10 @@
     raiz.appendChild(v.el);
     if (v.montou) v.montou();
   }
-  function abreCasca() {
+  function abreCasca(aba) {
     var c = new A.Casca();
     troca(c);
-    c.mostra('live');
+    c.mostra(aba || 'live');
     c.entraTela();
   }
   A.dialogo = function (t, x, b) { A.empilha(new A.Dialogo(t, x, b)); };
@@ -46,11 +46,26 @@
   };
 
   /* ---- Carga da lista ---- */
-  A.carregando = function (de, fn) {
+  A.carregando = function (de, fn, titulo) {
     origem = de;
-    if (!prog) { prog = new A.Progresso(de ? 'Carregando a lista' : 'Atualizando a lista'); A.empilha(prog); }
+    if (!prog) { prog = new A.Progresso(titulo || (de ? 'Carregando a lista' : 'Atualizando a lista')); A.empilha(prog); }
     fn();
+    vigia(prog, 0, 0);
   };
+  /* O evento "ready" ou "error" pode se perder (página ainda abrindo): confere o estado de tempos em tempos. */
+  function vigia(p, parado, voltas) {
+    setTimeout(function () {
+      if (prog !== p) return;
+      var s = api.state();
+      parado = s.loading ? 0 : parado + 1;
+      if (parado >= 2 && voltas >= 3) {
+        if (s.hasList) window.ptvEvent('ready', s);
+        else window.ptvEvent('error', {});
+        return;
+      }
+      vigia(p, parado, voltas + 1);
+    }, 700);
+  }
   A.recarrega = function () { A.carregando(null, api.reload); };
   A.verificaLista = function () {
     A.estado = api.state();
@@ -66,7 +81,15 @@
       A.esqueceFalhas();
       A.mede();
       if (!A.estado.hasList) { if (!(base instanceof A.Entrada)) troca(new A.Entrada(false)); return; }
-      if (carregava || !A.casca) abreCasca(); else A.casca.atualiza();
+      if (carregava || !A.casca) {
+        var aba = carregava && !origem && A.casca ? A.casca.atual : '';
+        abreCasca(aba);
+        if (aba) A.avisa('Lista atualizada');
+      } else {                                  /* atualização silenciosa do nativo: os ids podem ter mudado */
+        pilha.slice().forEach(function (v) { if (v.renova) v.renova(); });
+        A.casca.atualiza();
+      }
+      origem = null;
       return;
     }
     if (nome === 'error') {
@@ -119,9 +142,10 @@
   A.estado = api.state();
   larg = window.innerWidth;
   A.mede();
-  if (A.estado.hasList) abreCasca();
+  var qtd = A.estado.counts || {};
+  if (A.estado.hasList && !(A.estado.loading && !qtd.live && !qtd.movie && !qtd.series)) abreCasca();
   else {
     troca(new A.Entrada(false));
-    if (A.estado.loading) A.carregando(base, function () {});
+    if (A.estado.loading) A.carregando(base, function () {}, 'Abrindo a sua lista');
   }
 }());

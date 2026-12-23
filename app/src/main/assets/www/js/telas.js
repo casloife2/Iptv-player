@@ -455,7 +455,7 @@
       super();
       var me = this, s = this.s = api.series(it.id);
       this.el = h('div', 'camada serie');
-      if (!s || !s.seasons || !s.seasons.length) { this.falta = true; return; }
+      if (!s || !s.seasons || !s.seasons.length) { this.semEpisodios = true; return; }
       s.type = 'series';
       var lado = h('aside', 'serie-lado'), cx = h('span', 'capa'), im = new A.Imagem(cx);
       cx.appendChild(h('span', 'capa-titulo', s.name));
@@ -508,6 +508,13 @@
       this.lista.host.scrollTop = r;
       if (this.zona === this.lista) this.lista.entra();
       this.pintaFav();
+    }
+    /* a lista mudou por baixo: reencontra a série pelo nome ou fecha a página */
+    renova() {
+      var n = this.s.name, a = api.search(n, 60).filter(function (x) { return x.type === 'series' && x.name === n; })[0];
+      if (!a) { A.desempilha(this); return; }
+      this.s.id = a.id;
+      this.atualiza();
     }
     redimensiona() { this.lista.arruma(); }
   }

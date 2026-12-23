@@ -24,9 +24,8 @@ ul { list-style: none; }
 .fav .ico-estrela { visibility: visible; }
 
 /* ---- Foco do controle: preenchido em texto, anel em capas ---- */
-.on { background: var(--focus) !important; color: var(--on-focus) !important; }
-.on .ico, .on .cat-qtd, .on .canal-num, .on .linha-tipo { color: var(--on-focus) !important; }
-.toque .on:not(.poster):not(.jogo):not(.sel):not(.campo) { background: var(--surface-2) !important; color: var(--text) !important; }
+body:not(.toque) .on:not(.poster):not(.jogo) { background: var(--focus) !important; color: var(--on-focus) !important; }
+body:not(.toque) .on .ico, body:not(.toque) .on .cat-qtd, body:not(.toque) .on .canal-num, body:not(.toque) .on .linha-tipo { color: var(--on-focus) !important; }
 
 /* ---- Casca ---- */
 .casca { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: var(--my) var(--md) 0 var(--me); }
@@ -43,7 +42,7 @@ ul { list-style: none; }
 .aba.sel { color: var(--text); }
 .aba.sel::after { content: ""; position: absolute; left: 1.125rem; right: 1.125rem; bottom: 0.125rem; height: 0.1875rem; background: var(--accent); }
 .compacto .aba.sel::after { left: 0.875rem; right: 0.875rem; bottom: 0.375rem; }
-.aba.on::after { background: var(--on-focus) !important; }
+body:not(.toque) .aba.on::after { background: var(--on-focus) !important; }
 .aba-ico { width: 3.25rem; padding: 0 !important; display: flex; align-items: center; justify-content: center; }
 .aba-ico.sel::after { left: 0.75rem !important; right: 0.75rem !important; }
 .aba-ico[aria-label="Buscar"] { margin-left: auto; }
@@ -100,10 +99,9 @@ ul { list-style: none; }
 .capa img { object-fit: cover; }
 .poster-nome { flex: none; height: 1.75rem; line-height: 2rem; font-size: 0.875rem; color: var(--text-dim); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .poster .ico-estrela { position: absolute; top: 0.375rem; right: 0.375rem; z-index: 1; width: 1.5rem; height: 1.5rem; padding: 0.1875rem; border-radius: 50%; background: var(--bg); color: var(--accent) !important; }
-.poster.on .capa { box-shadow: var(--focus-ring); }
-.poster.on .poster-nome { color: var(--text); }
+body:not(.toque) .poster.on .capa { box-shadow: var(--focus-ring); }
+body:not(.toque) .poster.on .poster-nome { color: var(--text); }
 .capa:not(.com-img) + .poster-nome { visibility: hidden; }
-.toque .poster.on .capa, .toque .jogo.on { box-shadow: none; }
 .barra { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 0.3125rem; background: var(--bg); overflow: hidden; }
 .barra i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; }
 
@@ -114,10 +112,10 @@ ul { list-style: none; }
 .compacto .chip { height: 3.15rem; }
 .chip.sel { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .ponto { width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 50%; background: var(--live); }
-.chip.sel .ponto, .chip.on .ponto { background: currentColor; }
+.chip.sel .ponto, body:not(.toque) .chip.on .ponto { background: currentColor; }
 .nota { flex: none; margin-bottom: 0.375rem; font-size: 0.9375rem; color: var(--text-dim); }
 .jogo { background: var(--surface) !important; color: var(--text) !important; border-radius: var(--radius-lg); overflow: hidden; }
-.jogo.on { box-shadow: var(--focus-ring); }
+body:not(.toque) .jogo.on { box-shadow: var(--focus-ring); }
 .jogo .campo { display: none; }
 .jogo.duelo .campo { position: absolute; top: 0; left: 0; right: 0; bottom: 2.125rem; display: flex; align-items: center; background: var(--surface-2); overflow: hidden; }
 .campo::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 0.125rem; margin-left: -0.0625rem; background: var(--line); }
@@ -127,8 +125,7 @@ ul { list-style: none; }
   font-family: var(--font-display); font-weight: var(--weight-display); font-size: 1.375rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
 }
 .circulo.sem-hora { color: var(--text-dim); }
-.jogo.on .circulo { background: var(--focus); border-color: var(--focus); color: var(--on-focus); }
-.toque .jogo.on .circulo { background: var(--surface-2); border-color: var(--line); color: var(--text); }
+body:not(.toque) .jogo.on .circulo { background: var(--focus); border-color: var(--focus); color: var(--on-focus); }
 .time { flex: 1 1 0; min-width: 0; max-height: 2.4em; overflow: hidden; font-family: var(--font-display); font-weight: var(--weight-display); font-size: 1.1875rem; line-height: 1.2; }
 .casa { text-align: right; padding-left: 1rem; }
 .fora { padding-right: 1rem; }
@@ -141,7 +138,7 @@ ul { list-style: none; }
 .jogo-solto { display: none; }
 .jogo:not(.duelo) .jogo-solto { position: absolute; top: 0; bottom: 2.125rem; left: 6.5rem; right: 1rem; display: flex; align-items: center; font-family: var(--font-display); font-weight: var(--weight-display); font-size: 1.1875rem; line-height: 1.2; overflow: hidden; }
 .jogo:not(.duelo) .jogo-pe { justify-content: flex-start; padding-left: 6.5rem; }
-.jogo:not(.duelo) .logo-cx { position: absolute; left: 1rem; top: 50%; margin-top: -1.375rem; width: 4.5rem; height: 2.75rem; }
+.jogo:not(.duelo) .logo-cx { position: absolute; left: 1rem; bottom: 2.25rem; width: 4.5rem; height: 2.75rem; }
 .jogo:not(.duelo) .sem-logo { padding-left: 1rem; }
 .sem-info:not(.duelo) .jogo-solto { bottom: 0; }
 
@@ -159,7 +156,7 @@ ul { list-style: none; }
 input.campo { display: block; width: 100%; height: 3rem; padding: 0 0.875rem; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 0.0625rem var(--line); font-size: 1.0625rem; -webkit-user-select: text; user-select: text; }
 .compacto input.campo { height: 3.15rem; }
 input.campo::placeholder { color: var(--text-dim); opacity: 0.75; }
-input.campo.on, input.campo:focus { background: var(--surface-2) !important; color: var(--text) !important; box-shadow: var(--focus-ring); }
+body:not(.toque) input.campo.on, input.campo:focus { background: var(--surface-2) !important; color: var(--text) !important; box-shadow: var(--focus-ring); }
 .rotulo { display: block; margin-bottom: 0.25rem; color: var(--text-dim); font-size: 0.9375rem; }
 
 /* ---- Busca ---- */
