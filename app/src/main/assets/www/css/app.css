@@ -24,7 +24,7 @@ ul { list-style: none; }
 .fav .ico-estrela { visibility: visible; }
 
 /* ---- Foco do controle: preenchido em texto, anel em capas ---- */
-body:not(.toque) .on:not(.poster):not(.jogo) { background: var(--focus) !important; color: var(--on-focus) !important; }
+body:not(.toque) .on:not(.poster):not(.jogo):not(input) { background: var(--focus) !important; color: var(--on-focus) !important; }
 body:not(.toque) .on .ico, body:not(.toque) .on .cat-qtd, body:not(.toque) .on .canal-num, body:not(.toque) .on .linha-tipo { color: var(--on-focus) !important; }
 
 /* ---- Casca ---- */
